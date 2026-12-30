@@ -142,10 +142,16 @@ class TestScrollService:
             do_scroll(ctx, dx=0, dy=120)
 
     def test_scroll_rejected_on_adb(self):
-        """Scroll should reject non-Win32 sessions."""
+        """Scroll should reject ADB sessions."""
         ctx = _make_ctx(session_type="adb")
-        with pytest.raises(ActionError, match="Win32"):
+        with pytest.raises(ActionError, match="PC sessions"):
             do_scroll(ctx, dx=0, dy=120)
+
+    def test_scroll_allowed_on_gamescope(self):
+        mock = MockController()
+        ctx = _make_ctx(mock, session_type="gamescope")
+        result = do_scroll(ctx, dx=0, dy=120)
+        assert result == {"action": "scroll", "dx": 0, "dy": 120}
 
 
 # ── type ─────────────────────────────────────────────────────────
@@ -529,8 +535,14 @@ class TestMousemoveService:
 
     def test_mousemove_rejected_on_adb(self):
         ctx = _make_ctx(session_type="adb")
-        with pytest.raises(ActionError, match="Win32"):
+        with pytest.raises(ActionError, match="PC sessions"):
             do_mousemove(ctx, dx=10, dy=20)
+
+    def test_mousemove_allowed_on_gamescope(self):
+        mock = MockController()
+        ctx = _make_ctx(mock, session_type="gamescope")
+        result = do_mousemove(ctx, dx=10, dy=20)
+        assert result == {"action": "mousemove", "dx": 10, "dy": 20}
 
     def test_mousemove_fails(self):
         mock = MockController(mousemove_ok=False)

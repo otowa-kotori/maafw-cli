@@ -8,7 +8,10 @@ from maafw_cli.services.registry import service
 
 
 @service(name="device_list", needs_session=False)
-def do_device_list(*, adb: bool = True, win32: bool = False, filter: str | None = None) -> dict:
+def do_device_list(
+    *, adb: bool = True, win32: bool = False, gamescope: bool = False,
+    filter: str | None = None,
+) -> dict:
     """List available devices / windows.
 
     When *filter* is provided, only entries whose name/address/window_name
@@ -39,5 +42,20 @@ def do_device_list(*, adb: bool = True, win32: bool = False, filter: str | None 
         if q:
             items = [w for w in items if q in w["window_name"].lower() or q in w["class_name"].lower()]
         result["win32"] = items
+
+    if gamescope:
+        from maafw_cli.maafw.gamescope import find_gamescope_instances
+        instances = find_gamescope_instances()
+        items = [
+            {
+                "display_no": i.display_no,
+                "pipewire_node_id": i.pipewire_node_id,
+                "eis_socket_path": i.eis_socket_path,
+            }
+            for i in instances
+        ]
+        if q:
+            items = [i for i in items if q in str(i["display_no"])]
+        result["gamescope"] = items
 
     return result

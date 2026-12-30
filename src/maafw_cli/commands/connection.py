@@ -11,7 +11,7 @@ from maafw_cli.cli import pass_ctx, CliContext
 from maafw_cli.core.errors import MaafwError
 from maafw_cli.services.connection import (
     do_connect_adb, do_connect_win32, do_device_list,
-    do_connect_playcover, do_connect_wlroots,
+    do_connect_playcover, do_connect_wlroots, do_connect_gamescope,
 )
 
 
@@ -23,12 +23,18 @@ def device():
     pass
 
 
-def _device_list(ctx: CliContext, *, adb_flag: bool, win32_flag: bool, filter: str | None = None) -> None:
-    """Shared implementation for device adb / win32 / all."""
+def _device_list(
+    ctx: CliContext, *, adb_flag: bool, win32_flag: bool,
+    gamescope_flag: bool = False, filter: str | None = None,
+) -> None:
+    """Shared implementation for device adb / win32 / gamescope / all."""
     fmt = ctx.fmt
 
     try:
-        result = ctx.run_raw(do_device_list, adb=adb_flag, win32=win32_flag, filter=filter)
+        result = ctx.run_raw(
+            do_device_list, adb=adb_flag, win32=win32_flag,
+            gamescope=gamescope_flag, filter=filter,
+        )
     except MaafwError as e:
         fmt.error(str(e), exit_code=e.exit_code)
         return
@@ -37,23 +43,27 @@ def _device_list(ctx: CliContext, *, adb_flag: bool, win32_flag: bool, filter: s
         fmt.success(result)
         return
 
-    both = adb_flag and win32_flag  # "device all" mode
+    all_mode = adb_flag and win32_flag and gamescope_flag
 
     adb_devices = result.get("adb", []) if adb_flag else []
     win32_windows = result.get("win32", []) if win32_flag else []
+    gamescope_instances = result.get("gamescope", []) if gamescope_flag else []
 
-    # In "all" mode, only fail when both sides are empty
-    if both and not adb_devices and not win32_windows:
+    # In "all" mode, only fail when every source is empty
+    if all_mode and not adb_devices and not win32_windows and not gamescope_instances:
         fmt.error("No devices found.", exit_code=3)
         return
 
     # In single-source mode, fail when that source is empty
-    if not both:
+    if not all_mode:
         if adb_flag and not adb_devices:
             fmt.error("No ADB devices found.", exit_code=3)
             return
         if win32_flag and not win32_windows:
             fmt.error("No Win32 windows found.", exit_code=3)
+            return
+        if gamescope_flag and not gamescope_instances:
+            fmt.error("No gamescope instances found.", exit_code=3)
             return
 
     if adb_devices:
@@ -63,6 +73,16 @@ def _device_list(ctx: CliContext, *, adb_flag: bool, win32_flag: bool, filter: s
     if win32_windows:
         lines = [f"  {w['hwnd']:<14s} {w['window_name']:<25s} {w['class_name']}" for w in win32_windows]
         fmt.success(win32_windows, human=f"Win32 windows ({len(win32_windows)}):\n" + "\n".join(lines))
+
+    if gamescope_instances:
+        lines = [
+            f"  {g['display_no']:<6d} node={g['pipewire_node_id']:<6d} {g['eis_socket_path']}"
+            for g in gamescope_instances
+        ]
+        fmt.success(
+            gamescope_instances,
+            human=f"Gamescope instances ({len(gamescope_instances)}):\n" + "\n".join(lines),
+        )
 
 
 @device.command("adb")
@@ -81,12 +101,20 @@ def device_win32(ctx: CliContext, filter: str | None) -> None:
     _device_list(ctx, adb_flag=False, win32_flag=True, filter=filter)
 
 
+@device.command("gamescope")
+@click.argument("filter", required=False, default=None)
+@pass_ctx
+def device_gamescope(ctx: CliContext, filter: str | None) -> None:
+    """List running gamescope instances (Linux). Optionally filter by display number substring."""
+    _device_list(ctx, adb_flag=False, win32_flag=False, gamescope_flag=True, filter=filter)
+
+
 @device.command("all")
 @click.argument("filter", required=False, default=None)
 @pass_ctx
 def device_all(ctx: CliContext, filter: str | None) -> None:
-    """List both ADB devices and Win32 windows. Optionally filter by name substring."""
-    _device_list(ctx, adb_flag=True, win32_flag=True, filter=filter)
+    """List ADB devices, Win32 windows and gamescope instances. Optionally filter by name substring."""
+    _device_list(ctx, adb_flag=True, win32_flag=True, gamescope_flag=True, filter=filter)
 
 
 # ── connect ──────────────────────────────────────────────────────
@@ -189,6 +217,31 @@ def connect_wlroots_cmd(ctx: CliContext, wlr_socket_path: str) -> None:
     ctx.run(
         do_connect_wlroots,
         wlr_socket_path=wlr_socket_path,
+        session_name=name,
+    )
+
+
+@connect.command("gamescope")
+@click.argument("display_no", type=int)
+@click.option("--screencap-method", type=str, default="PipeWire", show_default=True,
+              help="Linux screenshot method (e.g. PipeWire).")
+@click.option("--input-method", type=str, default="Libei", show_default=True,
+              help="Linux input method (e.g. Libei, UInput).")
+@pass_ctx
+def connect_gamescope_cmd(ctx: CliContext, display_no: int,
+                          screencap_method: str, input_method: str) -> None:
+    """Connect to a gamescope instance (Linux).
+
+    DISPLAY_NO is the gamescope display number (n in gamescope-<n>),
+    as shown by ``device gamescope``.
+    Use global ``--on NAME`` to assign a session name (default: 'default').
+    """
+    name = ctx.on or "default"
+    ctx.run(
+        do_connect_gamescope,
+        display_no=display_no,
+        screencap_method=screencap_method,
+        input_method=input_method,
         session_name=name,
     )
 

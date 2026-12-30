@@ -423,9 +423,10 @@ class TestDeviceAll:
         ctx.run_raw.return_value = {
             "adb": [{"name": "device1", "address": "127.0.0.1:5555"}],
             "win32": [],
+            "gamescope": [],
         }
         # Should not call sys.exit (no error)
-        _device_list(ctx, adb_flag=True, win32_flag=True)
+        _device_list(ctx, adb_flag=True, win32_flag=True, gamescope_flag=True)
 
     def test_device_all_only_win32(self):
         """device all should succeed when only Win32 has results."""
@@ -435,15 +436,27 @@ class TestDeviceAll:
         ctx.run_raw.return_value = {
             "adb": [],
             "win32": [{"hwnd": "0x1234", "window_name": "Test", "class_name": "Cls"}],
+            "gamescope": [],
         }
-        _device_list(ctx, adb_flag=True, win32_flag=True)
+        _device_list(ctx, adb_flag=True, win32_flag=True, gamescope_flag=True)
 
     def test_device_all_both_empty(self):
         """device all should fail when both sides are empty."""
         from maafw_cli.commands.connection import _device_list
 
         ctx = self._make_ctx()
-        ctx.run_raw.return_value = {"adb": [], "win32": []}
+        ctx.run_raw.return_value = {"adb": [], "win32": [], "gamescope": []}
         with pytest.raises(SystemExit) as exc_info:
-            _device_list(ctx, adb_flag=True, win32_flag=True)
+            _device_list(ctx, adb_flag=True, win32_flag=True, gamescope_flag=True)
         assert exc_info.value.code == 3
+
+    def test_device_all_only_gamescope(self):
+        from maafw_cli.commands.connection import _device_list
+
+        ctx = self._make_ctx()
+        ctx.run_raw.return_value = {
+            "adb": [],
+            "win32": [],
+            "gamescope": [{"display_no": 0, "pipewire_node_id": 70, "eis_socket_path": "/run/user/1000/gamescope-0-ei"}],
+        }
+        _device_list(ctx, adb_flag=True, win32_flag=True, gamescope_flag=True)

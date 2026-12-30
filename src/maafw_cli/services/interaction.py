@@ -106,8 +106,8 @@ def do_swipe(
 
 @service(human=lambda r: f"Scrolled dx={r['dx']}, dy={r['dy']}")
 def do_scroll(ctx: ServiceContext, dx: int, dy: int) -> dict:
-    if ctx.session_type != "win32":
-        raise ActionError("Scroll is only supported on PC/Win32 sessions.")
+    if ctx.session_type == "adb":
+        raise ActionError("Scroll is only supported on PC sessions.")
     if not isinstance(dx, int) or not isinstance(dy, int):
         raise ActionError(f"Scroll dx/dy must be integers, got dx={dx!r}, dy={dy!r}.")
     ok = scroll(ctx.controller, dx, dy)
@@ -376,8 +376,8 @@ def do_custom_action(
 
 @service(human=lambda r: f"Mouse moved ({r['dx']}, {r['dy']})")
 def do_mousemove(ctx: ServiceContext, dx: int, dy: int) -> dict:
-    if ctx.session_type != "win32":
-        raise ActionError("Mouse move is only supported on PC/Win32 sessions.")
+    if ctx.session_type == "adb":
+        raise ActionError("Mouse move is only supported on PC sessions.")
     ok = relative_move(ctx.controller, dx, dy)
     if not ok:
         raise ActionError("Mouse move failed.")
