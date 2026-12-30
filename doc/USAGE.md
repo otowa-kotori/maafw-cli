@@ -51,7 +51,8 @@ maafw-cli daemon status                          # 查看 daemon 状态
 maafw-cli device adb          # 全部 ADB 设备
 maafw-cli device win32        # 全部 Win32 窗口
 maafw-cli device win32 chrome # 只显示含 "chrome" 的窗口
-maafw-cli device all          # 两者都列
+maafw-cli device gamescope    # 全部 gamescope 实例
+maafw-cli device all          # 全部列出
 maafw-cli device adb 127      # 只显示地址含 "127" 的设备
 ```
 
@@ -129,6 +130,20 @@ maafw-cli --on ios connect playcover 192.168.1.100 --uuid abc-def-123
 ```bash
 maafw-cli connect wlroots /run/user/1000/wayland-0
 maafw-cli --on display connect wlroots /run/user/1000/wayland-1
+```
+
+### `connect gamescope <DISPLAY_NO>`
+
+连接 Linux gamescope 实例（通过 PipeWire 节点截图 + libei 输入）。DISPLAY_NO 是 `gamescope-<n>` 中的 n，可用 `device gamescope` 查看。
+
+| 选项 | 默认值 | 说明 |
+|------|--------|------|
+| `--screencap-method` | `PipeWire` | Linux 截图方式（MaaLinuxScreencapMethodEnum） |
+| `--input-method` | `Libei` | Linux 输入方式（MaaLinuxInputMethodEnum） |
+
+```bash
+maafw-cli --on game connect gamescope 0
+maafw-cli --on game connect gamescope 0 --input-method UInput
 ```
 
 ### `ocr`
@@ -234,7 +249,7 @@ maafw-cli scroll 0 360     # 向上滚 3 格
 maafw-cli scroll 120 0     # 向右滚 1 格
 ```
 
-> **注意**：scroll 主要支持 Win32 控制器。
+> **注意**：scroll 支持 Win32 与 gamescope 会话，ADB 不支持。
 
 ### `type <TEXT>`
 
@@ -379,7 +394,7 @@ maafw-cli action key-up shift
 
 #### `action mousemove <DX> <DY>`
 
-鼠标相对移动（仅 Win32）。
+鼠标相对移动（支持 Win32 与 gamescope 会话）。
 
 ```bash
 maafw-cli action mousemove 100 -50

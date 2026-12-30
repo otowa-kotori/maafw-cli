@@ -315,6 +315,8 @@ class DaemonServer:
             return await self._handle_connect_playcover(params, request)
         if action == "connect_wlroots":
             return await self._handle_connect_wlroots(params, request)
+        if action == "connect_gamescope":
+            return await self._handle_connect_gamescope(params, request)
 
         # ── regular service dispatch ────────────────────────────
         return await self.session_mgr.execute(action, params, session_name)
@@ -402,7 +404,30 @@ class DaemonServer:
         result["session"] = session_name
         return result
 
+    async def _handle_connect_gamescope(
+        self, params: dict[str, Any], request: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Handle connect_gamescope: ensure session exists and attach controller."""
+        from maafw_cli.services.connection import _connect_gamescope_inner
 
+        display_no = params.get("display_no", 0)
+        screencap_method = params.get("screencap_method", "PipeWire")
+        input_method = params.get("input_method", "Libei")
+        session_name = (
+            request.get("session")
+            or params.get("session_name")
+            or f"gamescope-{display_no}"
+        )
+
+        result, controller = await asyncio.to_thread(
+            _connect_gamescope_inner, display_no, screencap_method, input_method,
+        )
+        session = await self.session_mgr.ensure(session_name)
+        async with session.lock:
+            session.attach(controller, "gamescope", f"gamescope-{display_no}")
+
+        result["session"] = session_name
+        return result
 
     async def _handle_connect_win32(
         self, params: dict[str, Any], request: dict[str, Any],

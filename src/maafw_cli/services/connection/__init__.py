@@ -12,6 +12,7 @@ from maafw_cli.services.connection.adb import _connect_adb_inner, do_connect_adb
 from maafw_cli.services.connection.win32 import _connect_win32_inner, do_connect_win32
 from maafw_cli.services.connection.playcover import _connect_playcover_inner, do_connect_playcover
 from maafw_cli.services.connection.wlroots import _connect_wlroots_inner, do_connect_wlroots
+from maafw_cli.services.connection.gamescope import _connect_gamescope_inner, do_connect_gamescope
 
 # Shared helpers
 from maafw_cli.services.connection._common import _parse_method_flags
@@ -22,5 +23,6 @@ __all__ = [
     "_connect_win32_inner", "do_connect_win32",
     "_connect_playcover_inner", "do_connect_playcover",
     "_connect_wlroots_inner", "do_connect_wlroots",
+    "_connect_gamescope_inner", "do_connect_gamescope",
     "_parse_method_flags",
 ]

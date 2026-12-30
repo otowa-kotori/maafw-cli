@@ -55,6 +55,8 @@ class LocalExecutor:
             return self._handle_connect_playcover(params, session)
         if action == "connect_wlroots":
             return self._handle_connect_wlroots(params, session)
+        if action == "connect_gamescope":
+            return self._handle_connect_gamescope(params, session)
 
         # Built-in actions
         if action == "ping":
@@ -221,6 +223,26 @@ class LocalExecutor:
         result, controller = _connect_wlroots_inner(wlr_socket_path)
         sess = self._get_or_create(name)
         sess.attach(controller, "wlroots", wlr_socket_path)
+        self._default = name
+
+        result["session"] = name
+        return result
+
+    def _handle_connect_gamescope(
+        self, params: dict[str, Any], session_name: str | None,
+    ) -> dict[str, Any]:
+        from maafw_cli.services.connection import _connect_gamescope_inner
+
+        display_no = params.get("display_no", 0)
+        screencap_method = params.get("screencap_method", "PipeWire")
+        input_method = params.get("input_method", "Libei")
+        name = session_name or params.get("session_name") or f"gamescope-{display_no}"
+
+        result, controller = _connect_gamescope_inner(
+            display_no, screencap_method, input_method,
+        )
+        sess = self._get_or_create(name)
+        sess.attach(controller, "gamescope", f"gamescope-{display_no}")
         self._default = name
 
         result["session"] = name
